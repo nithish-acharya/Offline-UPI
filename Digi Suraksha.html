@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digi Suraksha </title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#4f46e5', // Deep Indigo
+            'secondary': '#8b5cf6', // Violet for accents
+            'surface': '#f3f4f6', // Light Gray background
+            'dark-surface': '#ffffff', // Card/Modal background
+          },
+          borderRadius: {
+            'xl': '1.25rem', // Increase standard radius for softer edges
+            '2xl': '1.75rem', // New standard for cards
+            '3xl': '2.5rem', // Used for premium elements
+          },
+          boxShadow: {
+            'xl': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+            '2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+            '3xl': '0 35px 60px -15px rgba(0, 0, 0, 0.3)', // Bolder shadow for premium feel
+          }
+        },
+      }
+    }
+  </script>
+  
+  <script type="module">
+    // FIX: Import both createIcons and icons, then pass icons to the function
+    import { createIcons, icons } from "https://cdn.jsdelivr.net/npm/lucide@latest/+esm";
+    
+    // Wrap createIcons to pass the required 'icons' object and expose it globally
+    window.createIcons = () => createIcons({ icons }); 
+    window.createIcons(); 
+  </script>
+  
+  <style>
+    /* Custom CSS Styles */
+    
+    /* Global Font Smoothing */
+    body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* QR Scanner Focus Box */
+    .qr-scanner-box {
+      position: relative;
+      width: 250px;
+      height: 250px;
+      border: 3px solid #10b981; 
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+      overflow: hidden;
+      border-radius: 8px;
+      background: #000; /* Black background for camera simulation */
+    }
+    .qr-scanner-line {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+      animation: scan-line 2s infinite ease-in-out;
+    }
+    @keyframes scan-line {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(148px); }
+      100% { transform: translateY(0); }
+    }
+    
+    /* Dummy QR Code Display */
+    .qr-display-box {
+      width: 200px;
+      height: 200px;
+      background-color: white;
+      border: 6px solid #4f46e5;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    /* GPS radar */
+    .radar { 
+      position: relative; 
+      width: 180px; 
+      height: 180px; 
+      border-radius: 50%; 
+      background: rgba(99,102,241,0.1); /* indigo-500/10 */
+      box-shadow: 0 0 20px rgba(99,102,241,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--primary);
+      overflow: hidden; 
+    } 
+    .radar::before, .radar::after { 
+      content: ""; 
+      position: absolute;
+      width: 100%; 
+      height: 100%; 
+      border-radius: 50%; 
+      background: radial-gradient(circle, rgba(99,102,241,0.3) 20%, transparent 70%);
+      animation: radar-pulse 3s infinite;
+      opacity: 0; 
+    }
+    .radar::after { 
+      animation: radar-pulse 3s infinite 1.5s; 
+    }
+    @keyframes radar-pulse { 0% {transform: scale(0.8); opacity: 1;} 100% {transform: scale(2.2); opacity: 0;} }
+    
+    .radar-center {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 4px solid transparent;
+        border-top-color: #4f46e5; /* primary color */
+        position: absolute;
+        animation: spin 2s linear infinite;
+        z-index: 5;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Location Screen Background */
+    .location-bg {
+        background-color: #eef2ff; /* indigo-50 */
+        background-image: radial-gradient(circle at top right, #c7d2fe 0%, #eef2ff 50%, #f3f4f6 100%);
+    }
+    
+    /* Welcome Screen Background */
+    .welcome-bg {
+        background-color: #f0f9ff; /* sky-50 */
+        background-image: linear-gradient(135deg, #a5b4fc 0%, #f0f9ff 100%); /* Indigo/Sky gradient */
+    }
+
+    /* Custom Select Wrapper for Language Selector */
+    .custom-select {
+        position: relative;
+    }
+    .custom-select select {
+        /* Hide default arrow and make space for custom icon */
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        padding-right: 3.5rem !important; 
+    }
+    .custom-select::after {
+        content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' class='lucide lucide-chevron-down'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        position: absolute;
+        top: 50%;
+        right: 1.25rem;
+        transform: translateY(-50%);
+        pointer-events: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        transition: transform 0.3s ease;
+    }
+    .custom-select:hover::after {
+        transform: translateY(-50%) scale(1.1);
+    }
+    
+    /* ADDED: Balance Pulse Effect for Home Screen */
+    @keyframes balance-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4); } /* primary/40 */
+      70% { box-shadow: 0 0 0 12px rgba(79, 70, 229, 0); }
+    }
+    .balance-card-pulse {
+      animation: balance-pulse 3s infinite;
+    }
+
+    /* Ripple - Used on buttons */
+    .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.5);
+      transform: scale(0); animation: ripple 0.6s linear; pointer-events: none;} 
+    @keyframes ripple { to { transform: scale(4); opacity: 0; } } 
+    
+    /* Transactions */
+    .txn-enter { opacity: 0;
+      transform: translateX(50px); animation: txn-in 0.6s forwards cubic-bezier(0.25, 0.46, 0.45, 0.94);} 
+    @keyframes txn-in { to {opacity: 1; transform: translateX(0);} } 
+    
+    /* Modal */
+    .modal { position: fixed; inset:0; background:rgba(0,0,0,0.7); display:flex; justify-content:center;
+      align-items:center; 
+      z-index:50; opacity:0; pointer-events:none; transition:opacity 0.3s ease;}
+    .modal.active { opacity:1;
+      pointer-events:all;}
+  </style>
+</head>
+<body class="bg-gray-900 flex items-center justify-center h-screen"> 
+  
+  <div id="mobile-frame" class="w-[400px] h-[800px] bg-surface rounded-[36px] shadow-3xl border-[6px] border-gray-700 overflow-hidden relative transition-all duration-300"> 
+    
+    <div id="network-status-bar" class="w-full bg-red-600 text-white h-10 text-center font-semibold flex items-center justify-center text-sm"> 
+      <i data-lucide="wifi-off" class="w-4 h-4 mr-2"></i> <span data-lang-key="offline-queue-status">OFFLINE: Queue Empty</span>
+    </div>
+
+    <div id="screen-location" class="screen flex flex-col items-center justify-center p-8 text-center h-full location-bg"> 
+      <div class="radar mb-10 shadow-xl">
+        <div class="radar-center"></div> 
+        <i id="radar-icon" data-lucide="map-pin" class="w-12 h-12 text-primary z-10 animate-bounce"></i>
+      </div>
+      <h1 class="text-3xl font-extrabold text-gray-800 mb-2 transition-opacity duration-500" id="location-title" data-lang-key="locating-title">
+        Locating Secure Zone...
+      </h1> 
+      
+      <p id="location-status" class="text-gray-600 mt-2 text-xl font-semibold" data-lang-key="initializing-hardware">Initializing software...</p>
+
+      <div id="location-steps" class="mt-8 text-base text-gray-500 space-y-3 p-4 bg-white/50 rounded-xl shadow-lg border border-gray-200">
+        <p id="step-satellite">
+            <i data-lucide="satellite" class="w-5 h-5 inline mr-2 text-gray-400"></i> 
+            <span data-lang-key="securing-satellite">Securing location...</span>
+        </p>
+        <p id="step-geo-fence">
+            <i data-lucide="shield-check" class="w-5 h-5 inline mr-2 text-gray-400"></i> 
+            <span data-lang-key="checking-geo-fence">Checking geo-fencer...</span>
+        </p>
+      </div>
+    </div>
+
+    <div id="screen-welcome" class="screen hidden flex flex-col items-center justify-center p-8 text-center space-y-8 h-full welcome-bg"> 
+      <i data-lucide="smartphone-nfc" class="w-24 h-24 text-primary mb-4 transform transition-transform duration-500 hover:scale-[1.05] drop-shadow-xl"></i>
+      <h1 class="text-4xl font-extrabold text-gray-900 drop-shadow-md" data-lang-key="welcome-title"> Digi Suraksha </h1> 
+      <p id="lang-suggest" class="text-gray-600 font-semibold text-lg" data-lang-key="suggested-language">Suggested Language: English 🇺🇸</p>
+      
+      <div class="custom-select w-full">
+        <select id="language-select" onchange="setLanguage(this.value)" class="w-full p-5 border-4 border-primary/20 bg-white rounded-2xl focus:ring-primary focus:border-primary transition duration-300 shadow-2xl text-xl font-bold text-gray-800">
+          <option value="en">English 🇬🇧</option>
+          <option value="kn">Kannada - ಕನ್ನಡ 🇮🇳</option>
+          <option value="hi">Hindi - हिन्दी 🇮🇳</option>
+        </select>
+      </div>
+  
+      <button onclick="showScreen('screen-main-menu'); addRipple(this, event)" class="relative overflow-hidden w-full py-5 bg-primary hover:bg-secondary text-white rounded-2xl font-bold text-xl transition duration-300 shadow-2xl mt-4 transform hover:scale-[1.02]" data-lang-key="continue-button">
+        Continue
+      </button>
+    </div>
+
+    <div id="screen-main-menu" class="screen hidden p-6 bg-surface h-full overflow-y-auto"> 
+      <div class="flex justify-between items-center pt-2 pb-4 sticky top-0 bg-surface z-10 mb-4">
+        <hgroup>
+            <p class="text-sm font-medium text-gray-500" data-lang-key="greeting">Hello, User Name</p>
+            <h2 class="text-3xl font-extrabold text-gray-800" data-lang-key="app-name">Digi Pay</h2>
+        </hgroup>
+        
+        <div class="flex items-center space-x-2"> 
+            <button onclick="simulateVoicePayment(); addRipple(this, event)" 
+                    class="relative overflow-hidden p-3 bg-red-500 hover:bg-red-600 text-white rounded-full transition duration-300 shadow-lg flex items-center justify-center transform hover:scale-[1.05]">
+                <i data-lucide="mic" class="w-5 h-5"></i>
+            </button>
+            
+            <button onclick="showScreen('screen-welcome')" class="p-3 text-gray-500 hover:text-primary rounded-full hover:bg-gray-100 transition flex items-center">
+                <i data-lucide="log-out" class="w-5 h-5"></i>
+            </button>
+        </div>
+      </div>
+      
+      <div class="p-6 rounded-3xl bg-dark-surface text-gray-800 mb-8 shadow-3xl ring-4 ring-indigo-50 border border-indigo-200 bg-gradient-to-tr from-indigo-100 to-white relative balance-card-pulse">
+        <p class="text-sm text-primary font-semibold flex items-center space-x-2">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span data-lang-key="balance-label">Current Balance</span>
+        </p>
+        <h3 id="current-balance" class="text-4xl font-extrabold mt-1">₹ 98,765.00</h3>
+        <p class="text-xs text-gray-500 mt-2" data-lang-key="offline-status">Offline Ready Account</p>
+      </div>
+      
+      <h4 class="font-extrabold text-gray-800 text-xl mb-4" data-lang-key="quick-actions-header">Quick Actions</h4>
+      <div class="grid grid-cols-2 gap-4 mb-8">
+        <button onclick="showScreen('screen-payment-input'); addRipple(this, event)" class="relative overflow-hidden p-5 h-28 bg-primary hover:bg-secondary text-white rounded-2xl font-bold text-lg transition duration-300 shadow-2xl flex flex-col items-start justify-center space-y-1 transform hover:translate-y-[-2px]">
+          <i data-lucide="send" class="w-6 h-6 mb-1"></i>
+          <span class="text-xl" data-lang-key="pay-now-button">Pay Now</span>
+        </button>
+        
+        <button onclick="showScreen('screen-receive-qr'); simulateIncomingPayment(); addRipple(this, event)" class="relative overflow-hidden p-5 h-28 bg-green-500 hover:bg-green-600 text-white rounded-2xl font-bold text-lg transition duration-300 shadow-2xl flex flex-col items-start justify-center space-y-1 transform hover:translate-y-[-2px]">
+          <i data-lucide="qr-code" class="w-6 h-6 mb-1"></i>
+          <span class="text-xl" data-lang-key="receive-cash-button">Receive Cash</span>
+        </button>
+      </div>
+      
+      <div class="flex justify-between items-center mb-4 mt-8">
+        <h4 class="font-extrabold text-gray-800 text-xl flex items-center">
+            <span data-lang-key="txn-header">Offline Transactions</span> 
+            <span id="queue-count" class="text-red-500 ml-2 text-base font-bold px-3 py-0.5 bg-red-100 rounded-full shadow-md">0</span>
+        </h4>
+        <button id="sync-all-button" onclick="syncAllTransactions(); addRipple(this, event)" 
+                class="hidden relative overflow-hidden text-sm py-2 px-4 bg-yellow-500 hover:bg-yellow-600 text-gray-900 rounded-full font-bold transition duration-300 shadow-md"
+                data-lang-key="sync-all-button">
+            Sync All
+        </button>
+      </div>
+
+      <div id="pending-list" class="space-y-3 mt-4 pb-4">
+        <p class="text-gray-500 italic text-sm" data-lang-key="no-txn-message">No pending transactions 🎉</p>
+      </div>
+    </div>
+    
+    <div id="screen-payment-input" class="screen hidden flex flex-col p-6 bg-surface h-full overflow-hidden">
+      <div class="flex justify-between items-center mb-6">
+          <button onclick="showScreen('screen-main-menu')" class="p-2 rounded-full hover:bg-gray-200 transition"><i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i></button>
+          <h2 class="text-xl font-bold text-gray-800" data-lang-key="payment-header">New Payment</h2>
+          <div></div>
+      </div>
+      
+      <div class="flex-grow overflow-y-auto pb-4"> 
+          
+          <div class="flex flex-col items-center justify-center p-6 bg-dark-surface rounded-2xl shadow-xl border border-gray-100 mb-6">
+              <h3 class="text-lg font-semibold text-gray-700 mb-4 flex items-center space-x-2">
+                <i data-lucide="scan-line" class="w-5 h-5 text-green-500"></i>
+                <span data-lang-key="scan-label">Scan Receiver ID</span>
+              </h3>
+              <div class="qr-scanner-box">
+                  <div class="qr-scanner-line"></div>
+                  <div class="text-center text-xs text-white pt-16" data-lang-key="camera-view">Camera View</div>
+              </div>
+          </div>
+          
+          <div class="relative flex justify-center items-center my-4">
+              <div class="h-px bg-gray-300 w-full absolute"></div>
+
+          </div>
+
+          <div class="flex flex-col items-center justify-center space-y-6 pt-8 pb-4">
+              <div class="flex items-end p-6 bg-white rounded-3xl shadow-2xl border-4 border-primary/30">
+                  <span class="text-6xl font-extrabold text-gray-800 mr-2">₹</span>
+                  <input type="number" id="payment-amount" min="1" max="5000" value="500" 
+                        class="text-7xl font-extrabold text-center text-gray-900 focus:outline-none w-36 bg-transparent pb-1"
+                        placeholder="0" style="appearance: none;">
+              </div>
+              <p class="text-base text-gray-500 font-semibold" data-lang-key="max-txn-limit">Max ₹5,000 per offline transaction.</p>
+          </div>
+      </div>
+      <button onclick="openSecurityModal(document.getElementById('payment-amount').value, 'Merchant'); addRipple(this, event)" 
+              id="btn-confirm-payment"
+              class="relative overflow-hidden w-full py-5 bg-primary hover:bg-secondary text-white rounded-xl font-bold text-lg transition duration-300 shadow-xl mt-6 transform hover:scale-[1.02] shrink-0"
+              data-lang-key="proceed-button">
+          Proceed to Secure Payment
+      </button>
+    </div>
+
+    <div id="screen-receive-qr" class="screen hidden flex flex-col justify-between p-8 bg-surface h-full text-center">
+      <div class="flex justify-start items-center mb-6">
+          <button onclick="showScreen('screen-main-menu')" class="p-2 rounded-full hover:bg-gray-200 transition"><i data-lucide="arrow-left" class="w-6 h-6 text-gray-700"></i></button>
+      </div>
+      
+      <div class="flex flex-col items-center justify-center flex-grow space-y-6">
+          <h2 class="text-2xl font-extrabold text-gray-800" data-lang-key="receive-qr-header">Offline Receive QR</h2>
+          <div class="qr-display-box">
+             <div class="grid grid-cols-5 gap-1 p-2 bg-gray-100 rounded-lg">
+                <div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div>
+                <div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div>
+                <div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div>
+                <div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div>
+                <div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div><div class="w-8 h-8 bg-gray-300"></div><div class="w-8 h-8 bg-gray-800"></div>
+             </div>
+            
+          </div>
+          <p class="text-gray-500 text-sm font-medium mt-4" data-lang-key="waiting-message">Waiting for payment...</p>
+      </div>
+
+      <button onclick="showScreen('screen-main-menu'); addRipple(this, event)" 
+              class="relative overflow-hidden w-full py-5 bg-primary hover:bg-secondary text-white rounded-xl font-bold text-lg transition duration-300 shadow-xl mt-6 transform hover:scale-[1.02]"
+              data-lang-key="back-to-menu-button">
+          Back to Menu
+      </button>
+    </div>
+
+
+    <div id="security-modal" class="modal">
+      <div class="bg-dark-surface p-8 rounded-3xl w-80 text-center space-y-4 shadow-2xl transform scale-95 opacity-0 transition-all duration-300"> 
+        <i data-lucide="lock" class="w-8 h-8 text-primary mx-auto mb-3"></i>
+        <h3 id="modal-payment-amount" class="text-2xl font-bold text-gray-800 mb-2">Confirm Payment ₹0</h3> 
+        <p class="text-sm text-gray-500" data-lang-key="modal-auth-prompt">Choose your secure authentication method:</p>
+        
+        <button onclick="confirmPayment('Face Unlock'); addRipple(this, event)" class="w-full py-4 bg-green-500 hover:bg-green-600 text-white rounded-xl font-semibold transition duration-200 flex items-center justify-center space-x-2">
+            <i data-lucide="scan-eye" class="w-5 h-5"></i>
+            <span data-lang-key="face-unlock-button">Face Unlock</span>
+        </button>
+        <button onclick="confirmPayment('Fingerprint'); addRipple(this, event)" class="w-full py-4 bg-primary hover:bg-secondary text-white rounded-xl font-semibold transition duration-200 flex items-center justify-center space-x-2">
+            <i data-lucide="fingerprint" class="w-5 h-5"></i>
+            <span data-lang-key="fingerprint-button">Fingerprint</span>
+        </button>
+        <button onclick="confirmPayment('PIN Entry'); addRipple(this, event)" class="w-full py-4 bg-yellow-500 hover:bg-yellow-600 text-gray-900 rounded-xl font-semibold transition duration-200 flex items-center justify-center space-x-2">
+            <i data-lucide="key" class="w-5 h-5"></i>
+            <span data-lang-key="pin-entry-button">PIN Entry</span>
+        </button>
+        
+        <button onclick="closeSecurityModal()" class="text-gray-500 hover:text-gray-700 pt-2 transition" data-lang-key="cancel-button">Cancel</button>
+      </div>
+    </div>
+
+    <div id="notification-bar" class="fixed bottom-0 w-full max-w-sm mx-auto p-4 transform translate-y-full opacity-0 z-30 transition-all duration-300">
+      <div id="notification-content" class="bg-black text-white p-4 rounded-xl text-center font-medium shadow-xl"></div> 
+    </div>
+  </div>
+
+  <script>
+    let currentScreen = "screen-location";
+    let currentLanguage = "en"; // Default language
+    let queue = [];
+    let currentAmount = 0;
+    let currentRecipient = "Merchant"; 
+    let currentBalance = 98765.00; 
+
+    // --- LANGUAGE DATA (Updated with new keys) ---
+    const translations = {
+      'en': {
+        'offline-queue-status': 'OFFLINE',
+        'locating-title': 'Locating Location...',
+        'initializing-hardware': 'Found Location',
+        'securing-satellite': 'Finding Native Language',
+        'checking-geo-fence': 'Found Native Language',
+        'location-found-title': 'Location Found! 📍',
+        'location-found-status': 'Language search  successful.',
+        'suggested-language-en': 'Suggested Language: English 🇺🇸',
+        'suggested-language-kn': 'Suggested Language: Kannada 🇮🇳',
+        'suggested-language-hi': 'Suggested Language: Hindi 🇮🇳',
+        'welcome-title': 'Digi Suraksha ',
+        'continue-button': 'Continue',
+        'app-name': 'Digi Pay',
+        'greeting': 'Nithish Acharya', 
+        'logout-link': 'Logout',
+        'balance-label': 'Current Balance',
+        'offline-status': 'Offline Ready Account',
+        'pay-now-button': 'Pay Now',
+        'receive-cash-button': 'Receive Cash',
+        'quick-actions-header': 'Quick Actions', // NEW KEY
+        'txn-header': 'Offline Transactions',
+        'no-txn-message': 'No pending transactions 🎉',
+        'sync-all-button': 'Sync All', // NEW KEY
+        'payment-header': 'New Payment',
+        'scan-label': 'Scan Receiver ID',
+        'camera-view': 'Camera View',
+        'or-separator': '-',
+        'max-txn-limit': 'Max ₹5,000 per offline transaction.',
+        'proceed-button': 'Proceed to Secure Payment',
+        'receive-qr-header': 'Offline Receive QR',
+        'waiting-message': 'Waiting for payment...',
+        'back-to-menu-button': 'Back to Menu',
+        'modal-auth-prompt': 'Choose your secure authentication method:',
+        'face-unlock-button': 'Face Unlock',
+        'fingerprint-button': 'Fingerprint',
+        'pin-entry-button': 'PIN Entry',
+        'cancel-button': 'Cancel',
+        'modal-confirm-prefix': 'Confirm Payment',
+        'modal-confirm-to-prefix': 'Confirm Payment to',
+        'txn-to-merchant': 'to Merchant',
+        'txn-to-recipient': 'to',
+        'txn-to-recipient-label': 'Recipient', 
+        'txn-queued-status': 'QUEUED',
+        'notification-invalid-amount': 'Please enter a valid amount.',
+        'notification-max-limit': 'Maximum offline transaction is ₹5,000.',
+        'notification-received-from': 'received from Preetham ✅',
+        'notification-voice-command': 'Voice command: Pay {recipient} {amount} 🎙️',
+        'notification-queue-added': 'via {method} added to queue 📶',
+        'notification-synced': 'to {recipient} synced and sent! ✅',
+        'notification-sync-start': 'Starting sync for {count} transactions...' // NEW KEY
+      },
+      'kn': {
+        'offline-queue-status': 'ಆಫ್‌ಲೈನ್: ಸರತಿ ಖಾಲಿ ಇದೆ',
+        'locating-title': 'ಸುರಕ್ಷಿತ ವಲಯವನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ...',
+        'initializing-hardware': 'ಹಾರ್ಡ್‌ವೇರ್ ಅನ್ನು ಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ...',
+        'securing-satellite': 'ಉಪಗ್ರಹದ ಲಾಕ್ ಭದ್ರಪಡಿಸಲಾಗುತ್ತಿದೆ...',
+        'checking-geo-fence': 'ಜಿಯೋ-ಬೇಲಿ ಪರಿಶೀಲನೆ ಯಶಸ್ವಿಯಾಗಿದೆ. ಸುರಕ್ಷಿತ ವಲಯದಲ್ಲಿ.',
+        'location-found-title': 'ಸ್ಥಳ ಸಿಕ್ಕಿತು! 📍',
+        'location-found-status': 'ಜಿಯೋ-ಬೇಲಿ ಪರಿಶೀಲನೆ ಯಶಸ್ವಿಯಾಗಿದೆ. ಸುರಕ್ಷಿತ ವಲಯದಲ್ಲಿ.',
+        'suggested-language-en': 'ಸೂಚಿಸಲಾದ ಭಾಷೆ: ಕನ್ನಡ 🇮🇳',
+        'suggested-language-kn': 'ಸೂಚಿಸಲಾದ ಭಾಷೆ: ಕನ್ನಡ 🇮🇳',
+        'suggested-language-hi': 'ಸೂಚಿಸಲಾದ ಭಾಷೆ: ಹಿಂದಿ 🇮🇳',
+        'welcome-title': 'ಸುರಕ್ಷಾ ಪೇ ಗೆ ಸುಸ್ವಾಗತ',
+        'continue-button': 'ಮುಂದುವರೆಯಿರಿ',
+        'app-name': 'ಡಿಜಿ ಪೇ',
+        'greeting': 'ನಮಸ್ಕಾರ, ಬಳಕೆದಾರರ ಹೆಸರು', 
+        'logout-link': 'ಲಾಗೌಟ್',
+        'balance-label': 'ಪ್ರಸ್ತುತ ಬಾಕಿ',
+        'offline-status': 'ಆಫ್‌ಲೈನ್ ಸಿದ್ಧ ಖಾತೆ',
+        'pay-now-button': 'ಈಗ ಪಾವತಿಸಿ',
+        'receive-cash-button': 'ಹಣ ಸ್ವೀಕರಿಸಿ',
+        'quick-actions-header': 'ತ್ವರಿತ ಕ್ರಿಯೆಗಳು', // NEW KEY
+        'txn-header': 'ಆಫ್‌ಲೈನ್ ವಹಿವಾಟುಗಳು',
+        'no-txn-message': 'ಯಾವುದೇ ಬಾಕಿ ವಹಿವಾಟುಗಳಿಲ್ಲ 🎉',
+        'sync-all-button': 'ಎಲ್ಲವನ್ನೂ ಸಿಂಕ್ ಮಾಡಿ', // NEW KEY
+        'payment-header': 'ಹೊಸ ಪಾವತಿ',
+        'scan-label': 'ಸ್ವೀಕರಿಸುವವರ ಐಡಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+        'camera-view': 'ಕ್ಯಾಮೆರಾ ವೀಕ್ಷಣೆ',
+        'or-separator': 'ಅಥವಾ ಕೈಯಾರೆ ನಮೂದಿಸಿ',
+        'enter-amount-label': 'ಕಳುಹಿಸಲು ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ',
+        'max-txn-limit': 'ಪ್ರತಿ ಆಫ್‌ಲೈನ್ ವಹಿವಾಟಿಗೆ ಗರಿಷ್ಠ ₹5,000.',
+        'proceed-button': 'ಸುರಕ್ಷಿತ ಪಾವತಿಗೆ ಮುಂದುವರೆಯಿರಿ',
+        'receive-qr-header': 'ಆಫ್‌ಲೈನ್ ಸ್ವೀಕರಿಸುವ QR',
+        'waiting-message': 'ಪಾವತಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ...',
+        'back-to-menu-button': 'ಮೆನುಗೆ ಹಿಂತಿರುಗಿ',
+        'modal-auth-prompt': 'ನಿಮ್ಮ ಸುರಕ್ಷಿತ ದೃಢೀಕರಣ ವಿಧಾನವನ್ನು ಆರಿಸಿ:',
+        'face-unlock-button': 'ಮುಖ ಅನ್ಲಾಕ್',
+        'fingerprint-button': 'ಬೆರಳಚ್ಚು',
+        'pin-entry-button': 'ಪಿನ್ ನಮೂದು',
+        'cancel-button': 'ರದ್ದುಮಾಡಿ',
+        'modal-confirm-prefix': 'ಪಾವತಿಯನ್ನು ದೃಢೀಕರಿಸಿ',
+        'modal-confirm-to-prefix': 'ಗೆ ಪಾವತಿಯನ್ನು ದೃಢೀಕರಿಸಿ',
+        'txn-to-merchant': 'ಗೆ ವ್ಯಾಪಾರಿ',
+        'txn-to-recipient': 'ಗೆ',
+        'txn-to-recipient-label': 'ಸ್ವೀಕರಿಸುವವರು', 
+        'txn-queued-status': 'ಸರತಿಯಲ್ಲಿದೆ',
+        'notification-invalid-amount': 'ದಯವಿಟ್ಟು ಮಾನ್ಯ ಮೊತ್ತವನ್ನು ನಮೂದಿಸಿ.',
+        'notification-max-limit': 'ಗರಿಷ್ಠ ಆಫ್‌ಲೈನ್ ವಹಿವಾಟು ₹5,000.',
+        'notification-received-from': 'ಪಾವತಿದಾರ-X ನಿಂದ ಸ್ವೀಕರಿಸಲಾಗಿದೆ ✅',
+        'notification-voice-command': 'ಧ್ವನಿ ಆಜ್ಞೆ: {recipient} ಗೆ {amount} ಪಾವತಿಸಿ 🎙️',
+        'notification-queue-added': 'ಮೂಲಕ {method} ಅನ್ನು ಸರತಿಗೆ ಸೇರಿಸಲಾಗಿದೆ 📶',
+        'notification-synced': 'ಗೆ {recipient} ಸಿಂಕ್ ಮಾಡಲಾಗಿದೆ ಮತ್ತು ಕಳುಹಿಸಲಾಗಿದೆ! ✅',
+        'notification-sync-start': '{count} ವಹಿವಾಟುಗಳಿಗಾಗಿ ಸಿಂಕ್ ಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ...' // NEW KEY
+      },
+      'hi': {
+        'offline-queue-status': 'ऑफ़लाइन: कतार खाली है',
+        'locating-title': 'सुरक्षित क्षेत्र का पता लगाया जा रहा है...',
+        'initializing-hardware': 'हार्डवेयर इनिशियलाइज़ किया जा रहा है...',
+        'securing-satellite': 'सैटेलाइट लॉक सुरक्षित किया जा रहा है...',
+        'checking-geo-fence': 'जियो-फेंस जांच सफल। सुरक्षित क्षेत्र के भीतर।',
+        'location-found-title': 'स्थान मिल गया! 📍',
+        'location-found-status': 'जियो-फेंस जांच सफल। सुरक्षित क्षेत्र के भीतर।',
+        'suggested-language-en': 'सुझावित भाषा: अंग्रेजी 🇺🇸',
+        'suggested-language-kn': 'सुझावित भाषा: कन्नड़ 🇮🇳',
+        'suggested-language-hi': 'सुझावित भाषा: हिंदी 🇮🇳',
+        'welcome-title': 'सुरक्षा पे में आपका स्वागत है',
+        'continue-button': 'जारी रखें',
+        'app-name': 'डिजी पे',
+        'greeting': 'नमस्ते, उपयोगकर्ता नाम', 
+        'logout-link': 'लॉग आउट',
+        'balance-label': 'वर्तमान शेष',
+        'offline-status': 'ऑफ़लाइन तैयार खाता',
+        'pay-now-button': 'अभी भुगतान करें',
+        'receive-cash-button': 'नकद प्राप्त करें',
+        'quick-actions-header': 'त्वरित कार्य', // NEW KEY
+        'txn-header': 'ऑफ़लाइन लेनदेन',
+        'no-txn-message': 'कोई लंबित लेनदेन नहीं 🎉',
+        'sync-all-button': 'सभी सिंक करें', // NEW KEY
+        'payment-header': 'नया भुगतान',
+        'scan-label': 'प्राप्तकर्ता आईडी स्कैन करें',
+        'camera-view': 'कैमरा दृश्य',
+        'or-separator': 'या मैन्युअल रूप से दर्ज करें',
+        'enter-amount-label': 'भेजने के लिए राशि दर्ज करें',
+        'max-txn-limit': 'प्रति ऑफ़लाइन लेनदेन अधिकतम ₹5,000।',
+        'proceed-button': 'सुरक्षित भुगतान के लिए आगे बढ़ें',
+        'receive-qr-header': 'ऑफ़लाइन प्राप्त QR',
+        'waiting-message': 'भुगतान की प्रतीक्षा है...',
+        'back-to-menu-button': 'मेन्यू पर वापस',
+        'modal-auth-prompt': 'अपनी सुरक्षित प्रमाणीकरण विधि चुनें:',
+        'face-unlock-button': 'फेस अनलॉक',
+        'fingerprint-button': 'फ़िंगरप्रिंट',
+        'pin-entry-button': 'पिन दर्ज करें',
+        'cancel-button': 'रद्द करें',
+        'modal-confirm-prefix': 'भुगतान की पुष्टि करें',
+        'modal-confirm-to-prefix': 'को भुगतान की पुष्टि करें',
+        'txn-to-merchant': 'को व्यापारी',
+        'txn-to-recipient': 'को',
+        'txn-to-recipient-label': 'प्राप्तकर्ता', 
+        'txn-queued-status': 'कतार में',
+        'notification-invalid-amount': 'कृपया एक वैध राशि दर्ज करें।',
+        'notification-max-limit': 'अधिकतम ऑफ़लाइन लेनदेन ₹5,000 है।',
+        'notification-received-from': 'भुगतानकर्ता-X से प्राप्त हुआ ✅',
+        'notification-voice-command': 'वॉयस कमांड: {recipient} को {amount} का भुगतान करें 🎙️',
+        'notification-queue-added': 'के माध्यम से {method} कतार में जोड़ा गया 📶',
+        'notification-synced': 'को {recipient} सिंक किया गया और भेजा गया! ✅',
+        'notification-sync-start': '{count} लेनदेन के लिए सिंक शुरू हो रहा है...' // NEW KEY
+      }
+    };
+    // --- END LANGUAGE DATA ---
+
+    function T(key, vars = {}) {
+      let text = translations[currentLanguage][key] || translations['en'][key] || `MISSING_KEY:${key}`;
+      for (const [varKey, value] of Object.entries(vars)) {
+        text = text.replace(`{${varKey}}`, value);
+      }
+      return text;
+    }
+    
+    function applyTranslations() {
+      // 1. Translate elements with data-lang-key attribute
+      document.querySelectorAll('[data-lang-key]').forEach(el => {
+        const key = el.getAttribute('data-lang-key');
+        if (key) {
+            el.textContent = T(key);
+        }
+      });
+
+      // 2. Handle specific dynamic elements (e.g., location screen status)
+      const titleElement = document.getElementById('location-title');
+      const statusElement = document.getElementById('location-status');
+      
+      // Update location titles if they are already translated dynamically in the sequence
+      if (titleElement && titleElement.textContent.includes('📍')) {
+          titleElement.textContent = T('location-found-title');
+      }
+      
+      // Check for translations of success message
+      if (statusElement) {
+          const isSuccess = statusElement.textContent.includes(translations['en']['location-found-status'].split('.')[0]) ||
+                            statusElement.textContent.includes(translations['kn']['location-found-status'].split('.')[0]) ||
+                            statusElement.textContent.includes(translations['hi']['location-found-status'].split('.')[0]);
+          if (isSuccess) {
+              statusElement.textContent = T('location-found-status');
+          }
+      }
+
+      // Update the Welcome screen's suggested language label
+      const langSuggest = document.getElementById('lang-suggest');
+      if (langSuggest) {
+        langSuggest.textContent = T('suggested-language-' + currentLanguage);
+      }
+
+      // Re-render the queue to apply language change to recipient text
+      updateQueue();
+    }
+
+    function setLanguage(lang) {
+      if (!translations[lang]) return;
+      currentLanguage = lang;
+      applyTranslations();
+      showNotification(`App language changed to ${lang.toUpperCase()}!`, "primary");
+    }
+    window.setLanguage = setLanguage;
+
+    function formatCurrency(amount) {
+      // Use toLocaleString for proper Indian formatting (lakhs, thousands)
+      return `₹ ${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function updateBalanceDisplay() {
+      document.getElementById("current-balance").textContent = formatCurrency(currentBalance);
+    }
+
+    function showScreen(id) {
+      const oldScreen = document.getElementById(currentScreen);
+      oldScreen.style.opacity = '0';
+      oldScreen.style.transform = 'translateY(10px)';
+      
+      setTimeout(() => {
+        oldScreen.classList.add("hidden");
+        
+        const newScreen = document.getElementById(id);
+        newScreen.classList.remove("hidden");
+        newScreen.style.opacity = '0';
+        newScreen.style.transform = 'translateY(-10px)';
+        
+        setTimeout(() => {
+          newScreen.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+          newScreen.style.opacity = '1';
+          newScreen.style.transform = 'translateY(0)';
+          currentScreen = id;
+          if (window.createIcons) window.createIcons();
+          applyTranslations(); // Apply translations whenever a new screen is shown
+        }, 50);
+
+      }, 500); 
+    }
+    window.showScreen = showScreen;
+
+    function addRipple(button, event) {
+        const rect = button.getBoundingClientRect();
+        const size = Math.max(rect.width, rect.height) * 2;
+        button.querySelectorAll('.ripple').forEach(r => r.remove());
+
+        const ripple = document.createElement('span');
+        ripple.className = 'ripple';
+        ripple.style.width = ripple.style.height = `${size}px`;
+        ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+        ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+        
+        button.appendChild(ripple);
+    }
+    window.addRipple = addRipple;
+    
+    function startLocationSequence() {
+        const statusElement = document.getElementById("location-status");
+        const titleElement = document.getElementById("location-title");
+        const radarIcon = document.getElementById("radar-icon");
+        
+        // Helper function to update step status and text
+        const updateStep = (id, color, lucideIcon, textKey) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            // Create the icon element with the correct classes and text content
+            el.innerHTML = `<i data-lucide="${lucideIcon}" class="w-5 h-5 inline mr-2 text-${color}-500 transition-colors duration-500"></i> <span data-lang-key="${textKey}">${T(textKey)}</span>`;
+            if (window.createIcons) window.createIcons();
+        };
+
+        // --- Step 1: Initialize (0s) ---
+        titleElement.textContent = T('locating-title');
+        statusElement.textContent = T('initializing-hardware');
+        // Reset steps to gray (or initial icon)
+        updateStep('step-satellite', 'gray', 'satellite', 'securing-satellite');
+        updateStep('step-geo-fence', 'gray', 'shield-check', 'checking-geo-fence');
+        radarIcon.classList.remove('text-green-500', 'animate-none');
+        radarIcon.classList.add('text-primary', 'animate-bounce');
+
+
+        // --- Step 2: Satellite Lock (1.5s) ---
+        setTimeout(() => { 
+            statusElement.textContent = T('securing-satellite') + " (3/4 )"; 
+            // Satellite step success: Green checkmark
+            updateStep('step-satellite', 'green', 'check-circle', 'securing-satellite');
+            
+        }, 1500); 
+
+        // --- Step 3: Geo-fence Check (3.5s) ---
+        setTimeout(() => { 
+            // Geo-fence step success: Green checkmark
+            updateStep('step-geo-fence', 'green', 'check-circle', 'checking-geo-fence');
+            statusElement.textContent = T('location-found-status'); 
+            titleElement.textContent = T('location-found-title');
+            
+            // Finalize radar colors/animation
+            titleElement.classList.remove("text-gray-800");
+            titleElement.classList.add("text-primary");
+            radarIcon.classList.remove('text-primary', 'animate-bounce');
+            radarIcon.classList.add('text-green-500', 'animate-none');
+            
+            showNotification(T('location-found-title'), "green");
+        }, 3500); 
+
+        // --- Step 4: Move to Welcome Screen (5.5s) ---
+        setTimeout(() => {
+          showScreen("screen-welcome");
+        }, 5500); 
+    }
+
+    // Initial setup and transitions
+    window.onload = () => {
+        updateBalanceDisplay(); // Set initial balance
+        setLanguage('en'); // Set default language on load
+        startLocationSequence(); // Start the new sequence on load
+        document.getElementById('language-select').value = 'en';
+    };
+
+    /**
+     * Handles the simulated voice command to start a payment.
+     */
+    function simulateVoicePayment() {
+        const voiceAmount = 1000;
+        const voiceRecipient = "Adithya";
+
+        const notificationMsg = T('notification-voice-command', {
+            recipient: voiceRecipient,
+            amount: formatCurrency(voiceAmount)
+        });
+
+        showNotification(notificationMsg, "primary");
+
+        // Open the modal with pre-filled details
+        openSecurityModal(voiceAmount, voiceRecipient); 
+    }
+    window.simulateVoicePayment = simulateVoicePayment;
+    
+    /**
+     * Opens the biometric modal for payment confirmation.
+     * @param {number} amount - The amount to be paid.
+     * @param {string} recipient - The recipient's name (optional).
+     */
+    function openSecurityModal(amount, recipient = "Merchant"){ 
+      // Validation
+      const parsedAmount = parseFloat(amount); 
+      if (isNaN(parsedAmount) || parsedAmount <= 0) {
+        showNotification(T('notification-invalid-amount'), "red");
+        return;
+      }
+      if (parsedAmount > 5000) {
+        showNotification(T('notification-max-limit'), "red");
+        return;
+      }
+
+      currentAmount = parsedAmount; // Store the amount
+      currentRecipient = recipient; // Store the recipient
+      
+      const modalPrefix = recipient === "Merchant" 
+        ? T('modal-confirm-prefix') 
+        : `${T('modal-confirm-to-prefix')} ${recipient}`;
+      
+      // Update modal text
+      document.getElementById("modal-payment-amount").textContent = `${modalPrefix} ${formatCurrency(currentAmount)}`;
+
+      const modal = document.getElementById("security-modal");
+      const content = modal.querySelector('div');
+      modal.classList.add("active"); 
+      content.style.opacity = '0';
+      content.style.transform = 'scale(0.95)';
+      
+      // Animation fix for modal content
+      setTimeout(() => { 
+          content.style.opacity = '1';
+          content.style.transform = 'scale(1)';
+      }, 50);
+    } 
+    window.openSecurityModal = openSecurityModal; 
+
+    function closeSecurityModal(){ 
+      const modal = document.getElementById("security-modal");
+      const content = modal.querySelector('div');
+      content.style.opacity = '0';
+      content.style.transform = 'scale(0.95)';
+      setTimeout(() => { modal.classList.remove("active"); }, 300);
+    } 
+    window.closeSecurityModal = closeSecurityModal; 
+
+    function confirmPayment(method) {
+      closeSecurityModal(); 
+      showScreen('screen-main-menu'); // Go back to main menu after confirmation
+      
+      const txn = { id: "TXN-" + Math.floor(Math.random()*1000), amount: currentAmount, via: method, recipient: currentRecipient }; 
+      queue.push(txn); 
+      updateQueue(); // Update the queue display and sync button visibility
+      
+      const notificationMsg = `${formatCurrency(txn.amount)} ${T('txn-to-recipient')} ${txn.recipient} ${T('notification-queue-added', { method: txn.via })}`;
+      showNotification(notificationMsg,"red"); 
+    }
+    window.confirmPayment = confirmPayment; 
+    
+    // Simulate an incoming payment after the QR screen is shown
+    function simulateIncomingPayment() {
+        const receivedAmount = Math.floor(Math.random() * 500) + 100; // Between 100 and 600
+        
+        setTimeout(() => {
+            currentBalance += receivedAmount;
+            updateBalanceDisplay();
+            showNotification(`+${formatCurrency(receivedAmount)} ${T('notification-received-from')}`, "green");
+            
+            // Automatically switch back to the main menu after receiving
+            if (currentScreen === 'screen-receive-qr') {
+                setTimeout(() => {
+                    showScreen('screen-main-menu');
+                }, 1500);
+            }
+
+        }, 5000); // 5 seconds wait to simulate the time it takes for the other person to scan and pay
+    }
+    window.simulateIncomingPayment = simulateIncomingPayment;
+    
+    // NEW FUNCTION: Sync all pending transactions
+    function syncAllTransactions() {
+        if (queue.length === 0) return;
+
+        const count = queue.length;
+        showNotification(T('notification-sync-start', { count: count }), "primary");
+
+        // Start the sync chain
+        syncNext();
+    }
+    window.syncAllTransactions = syncAllTransactions;
+
+    function updateQueue(){ 
+      const list=document.getElementById("pending-list"), 
+            count=document.getElementById("queue-count"),
+            syncButton = document.getElementById("sync-all-button"); 
+            
+      list.innerHTML=""; 
+      count.textContent=queue.length; 
+
+      if(queue.length===0){ 
+        list.innerHTML=`<p class="text-gray-500 italic text-sm" data-lang-key="no-txn-message">${T('no-txn-message')}</p>`; 
+        syncButton.classList.add('hidden'); // Hide sync button when queue is empty
+        return;
+      } 
+      
+      syncButton.classList.remove('hidden'); // Show sync button when queue is not empty
+
+      queue.forEach((txn, index) => { 
+        const recipientText = txn.recipient === "Merchant" 
+            ? T('txn-to-merchant') 
+            : txn.recipient;
+
+        const div=document.createElement("div"); 
+        // Refined list item style for better UI/UX
+        div.className=`txn-enter p-4 bg-dark-surface rounded-xl shadow-md border border-gray-100 flex justify-between items-center transform hover:scale-[1.01] transition duration-200`;
+        div.style.animationDelay = `${index * 0.1}s`; // Staggered entry animation
+        div.innerHTML=`
+            <div>
+                <p class="font-bold text-lg text-gray-800">${formatCurrency(txn.amount)}</p>
+                <p class="text-sm text-gray-600 mt-1">${T('txn-to-recipient-label')}: ${recipientText} - ${txn.via}</p>
+            </div>
+            <p class="text-sm font-semibold text-red-500 flex items-center space-x-1 animate-pulse border border-red-200 bg-red-50 px-3 py-1 rounded-full">
+                <i data-lucide="cloud-off" class="w-3 h-3"></i>
+                <span>${T('txn-queued-status')}</span>
+            </p>
+        `;
+        list.appendChild(div); 
+        if (window.createIcons) window.createIcons();
+      });
+    } 
+    
+    function syncNext(){ 
+      if(queue.length===0) return; 
+      
+      // Process one transaction
+      const txn=queue.shift(); 
+      currentBalance -= txn.amount; // Deduct payment from balance
+      updateBalanceDisplay();
+      
+      const notificationMsg = `${formatCurrency(txn.amount)} ${T('notification-synced', { recipient: txn.recipient })}`;
+      showNotification(notificationMsg,"green"); 
+      
+      // Update the queue list and counter
+      updateQueue();
+      
+      // Continue sync if there are more transactions
+      if(queue.length > 0) {
+        setTimeout(syncNext, 2000); 
+      }
+    }
+    window.syncNext = syncNext;
+
+    function showNotification(msg,color){ 
+      const bar=document.getElementById("notification-bar"),content=document.getElementById("notification-content"); 
+      content.className="p-4 rounded-xl text-center font-medium shadow-xl"; 
+      if(color==="red")content.classList.add("bg-red-600","text-white"); 
+      else if(color==="green")content.classList.add("bg-green-600","text-white"); 
+      else content.classList.add("bg-primary", "text-white");
+      content.textContent=msg; 
+      bar.classList.remove("translate-y-full","opacity-0"); 
+      bar.classList.add("translate-y-0","opacity-100"); 
+      setTimeout(()=>{bar.classList.add("translate-y-full","opacity-0");bar.classList.remove("translate-y-0","opacity-100");},2500); 
+    }
+  </script>
+</body>
+</html>
